@@ -10,6 +10,8 @@ class DailyTask(BaseTask):
         self.api = {
             "task_data": "https://interface.music.163.com/api/music/partner/daily/task/get"
         }
+        self.scored_works = []
+        self.skipped_works = []
 
     def execute(self) -> bool:
         try:
@@ -32,7 +34,23 @@ class DailyTask(BaseTask):
         complete = count == completed_count
         
         self.logger.info(f'今日任务：{"已完成" if complete else "未完成"}{today_task}')
+        if complete:
+            self._record_existing_scores(task_data)
         return complete, task_data
+
+    def _record_existing_scores(self, task_data: Dict) -> None:
+        """记录今日已完成的基础评分，便于完成后发邮件汇总"""
+        if self.skipped_works:
+            return
+        for task in task_data.get("works", []):
+            if not task.get("completed"):
+                continue
+            work = task["work"]
+            self.skipped_works.append({
+                "name": work["name"],
+                "author": work["authorName"],
+                "score": int(task.get("score") or 0),
+            })
 
     def _process_tasks(self, task_data: Dict) -> None:
         """处理未完成的任务"""
@@ -43,5 +61,14 @@ class DailyTask(BaseTask):
             work = task["work"]
             if task["completed"]:
                 self.logger.info(f'{work["name"]}「{work["authorName"]}」已有评分：{int(task["score"])}分')
+                self.skipped_works.append({
+                    "name": work["name"],
+                    "author": work["authorName"],
+                    "score": int(task["score"]),
+                })
             else:
-                signer.sign(work) 
+                signer.sign(work)
+                self.scored_works.append({
+                    "name": work["name"],
+                    "author": work["authorName"],
+                }) 

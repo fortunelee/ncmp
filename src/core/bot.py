@@ -1,4 +1,5 @@
-from typing import Dict
+from datetime import datetime
+from typing import Dict, List
 
 import requests
 
@@ -16,20 +17,48 @@ class MusicPartnerBot:
         self.api = {
             "user_info": "https://music.163.com/api/nuser/account/get",
         }
+        self.last_result: Dict = {}
 
     def run(self) -> bool:
         try:
-            self._verify_user()
+            nickname = self._verify_user()
             
             # 处理基础评分任务
             daily_task = DailyTask(self.session, self.logger, self.config)
             complete, task_data = daily_task._get_daily_tasks()
+            daily_before = {
+                "completed": task_data.get("completedCount", 0),
+                "total": task_data.get("count", 0),
+                "already_done": complete,
+            }
             if not complete:
                 daily_task._process_tasks(task_data)
+
+            complete_after, task_data_after = daily_task._get_daily_tasks()
             
             # 处理额外评分任务
             extra_task = ExtraTask(self.session, self.logger, self.config)
-            extra_task.process_extra_tasks(task_data["id"])
+            extra_summary = extra_task.process_extra_tasks(task_data["id"])
+
+            extra_completed = extra_summary.get("completed_before", 0) + extra_summary.get("success_count", 0)
+            self.last_result = {
+                "nickname": nickname,
+                "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "daily": {
+                    "before": daily_before,
+                    "completed": task_data_after.get("completedCount", 0),
+                    "total": task_data_after.get("count", 0),
+                    "already_done": complete_after,
+                    "scored_works": daily_task.scored_works,
+                    "skipped_works": daily_task.skipped_works,
+                },
+                "extra": {
+                    **extra_summary,
+                    "completed": extra_completed,
+                    "scored_works": extra_task.scored_works,
+                    "failed_works": extra_task.failed_works,
+                },
+            }
             
             return True
             
@@ -37,7 +66,56 @@ class MusicPartnerBot:
             self.logger.error(f"执行失败: {str(e)}")
             return False
 
-    def _verify_user(self) -> None:
+    def format_result_email(self) -> str:
+        """生成评分完成后的邮件正文"""
+        result = self.last_result or {}
+        daily = result.get("daily", {})
+        extra = result.get("extra", {})
+
+        lines = [
+            "今日音乐合伙人评分已完成。",
+            "",
+            f"账号：{result.get('nickname', '未知')}",
+            f"完成时间：{result.get('finished_at', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))}",
+            "",
+            f"基础任务：{daily.get('completed', 0)}/{daily.get('total', 0)}"
+            + ("（今日此前已完成）" if daily.get("before", {}).get("already_done") else ""),
+            f"额外任务：{extra.get('completed', 0)}/{extra.get('total_target', 0)}"
+            + ("（今日此前已完成）" if extra.get("already_done") else ""),
+        ]
+
+        scored_lines = self._format_work_lines("本次基础评分", daily.get("scored_works", []))
+        extra_lines = self._format_work_lines("本次额外评分", extra.get("scored_works", []))
+        if scored_lines:
+            lines.extend(["", *scored_lines])
+        elif daily.get("skipped_works"):
+            skipped_lines = ["今日基础评分："]
+            for work in daily.get("skipped_works", []):
+                author = work.get("author") or "未知作者"
+                score = work.get("score")
+                score_text = f"：{score}分" if score else ""
+                skipped_lines.append(f"- {work.get('name', '未知歌曲')}「{author}」{score_text}")
+            lines.extend(["", *skipped_lines])
+        if extra_lines:
+            lines.extend(["", *extra_lines])
+
+        failed_works = extra.get("failed_works") or []
+        if failed_works:
+            lines.extend(["", "额外任务失败歌曲：", *[f"- {name}" for name in failed_works]])
+
+        return "\n".join(lines)
+
+    @staticmethod
+    def _format_work_lines(title: str, works: List[Dict]) -> List[str]:
+        if not works:
+            return []
+        lines = [f"{title}（{len(works)} 首）："]
+        for work in works:
+            author = work.get("author") or "未知作者"
+            lines.append(f"- {work.get('name', '未知歌曲')}「{author}」")
+        return lines
+
+    def _verify_user(self) -> str:
         """验证用户信息"""
         try:
             self.logger.info("开始验证用户信息...")
@@ -45,7 +123,9 @@ class MusicPartnerBot:
             
             profile = response.get("profile")
             if profile:
-                self.logger.info(f'用户名: {profile["nickname"]}')
+                nickname = profile["nickname"]
+                self.logger.info(f'用户名: {nickname}')
+                return nickname
             else:
                 raise RuntimeError("获取用户信息失败")
                 

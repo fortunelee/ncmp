@@ -14,6 +14,7 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
   - 支持 GitHub Actions 自动执行
 - 完善的通知机制
   - Cookie 失效自动发送邮件提醒
+  - 评分完成后自动发送邮件通知
 - 一次配置持续使用
   - 支持自动登录账号并刷新Cookie，基于[pyncm](https://github.com/mos9527/pyncm)库
 
@@ -83,7 +84,7 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
 
 ### 配置邮箱通知（可选）
 
-支持所有提供 SMTP 服务的邮箱，以下是常见邮箱的配置示例：
+配置邮箱后，Cookie 失效、任务失败以及评分完成时都会自动发送邮件。支持所有提供 SMTP 服务的邮箱，以下是常见邮箱的配置示例：
 
 1. Gmail (推荐)
 
@@ -171,7 +172,7 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
    在你 fork 的仓库中，进入 Settings -> Secrets and variables -> Actions，添加以下配置：
    - `MUSIC_U`：网易云音乐 MUSIC_U Cookie
    - `CSRF`：网易云音乐 CSRF Token
-   - `NOTIFY_EMAIL`：邮箱地址（可选）
+   - `NOTIFY_EMAIL`：邮箱地址（可选，配置后可接收评分完成通知）
    - `EMAIL_PASSWORD`：邮箱密码（可选）
    - `SMTP_SERVER`：smtp.gmail.com（可选）
    - `SMTP_PORT`：465（可选）
@@ -191,7 +192,7 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
 - 邮箱密码为授权码，而非邮箱登录密码
 - 任务提交默认添加了 15-20 秒的等待时间，避免被检测异常
 - 建议使用 GitHub Actions 的定时任务功能，避免遗漏每日任务
-- 网易云音乐的 Cookie 两周左右就会过期，建议配置邮箱以便及时收到失效通知
+- 网易云音乐的 Cookie 两周左右就会过期，建议配置邮箱以便及时收到失效通知和评分完成通知
 - Cookie 自动刷新使用了[pyncm](https://github.com/mos9527/pyncm)库进行登陆，如果使用明文会自动将密码进行md5加密
 
 ## 声明

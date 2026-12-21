@@ -39,11 +39,19 @@ def main():
         end_message = "✅ 执行成功" if success else "❌ 执行失败"
         logger.end(end_message, not success)
         
-        if not success:
-            notifier.send_notification(
-                "网易云音乐合伙人 - 执行失败提醒",
-                "程序执行失败，请检查日志"
-            )
+        try:
+            if success:
+                notifier.send_notification(
+                    "网易云音乐合伙人 - 评分完成",
+                    bot.format_result_email()
+                )
+            else:
+                notifier.send_notification(
+                    "网易云音乐合伙人 - 执行失败提醒",
+                    "程序执行失败，请检查日志"
+                )
+        except Exception as notify_error:
+            logger.error(f"发送结果通知时出错: {str(notify_error)}")
             
     except Exception as e:
         error_message = f"程序异常: {str(e)}"
