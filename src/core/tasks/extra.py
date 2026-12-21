@@ -16,22 +16,33 @@ class ExtraTask:
             "report_listen": "https://interface.music.163.com/weapi/partner/resource/interact/report"
         }
         self.signer = Signer(session, "", logger, config)  # task_id 为空字符串，因为上报听歌不需要
+        self.scored_works = []
+        self.failed_works = []
 
-    def process_extra_tasks(self, task_id: str) -> None:
+    def process_extra_tasks(self, task_id: str) -> Dict:
         """处理额外的评分任务"""
         try:
             extra_tasks, completed_count = self._get_extra_tasks()
 
             total_tasks = (7 if not self.config.get('full_extra_tasks', False) else len(extra_tasks) + completed_count)
+            summary = {
+                "completed_before": completed_count,
+                "success_count": 0,
+                "failed_count": 0,
+                "total_target": total_tasks,
+                "already_done": False,
+            }
             
             # 如果已经完成任务，直接返回
             if completed_count >= total_tasks:
                 self.logger.info(f"今日已完成 {completed_count} 个额外评分任务，已达到每日上限")
-                return
+                summary["already_done"] = True
+                summary["success_count"] = 0
+                return summary
                 
             if not extra_tasks:
                 self.logger.info(f"额外评定完成数: {completed_count}")
-                return
+                return summary
 
             self.logger.info(f"发现 {len(extra_tasks)} 个待额外评定任务")
             
@@ -45,10 +56,14 @@ class ExtraTask:
                     break
                     
                 try:
-                    work_name = task['work']['name']
+                    work = task['work']
                     self._process_single_task(task, task_id)
                     # 只有在没有抛出异常时才增加成功计数
                     success_count += 1
+                    self.scored_works.append({
+                        "name": work["name"],
+                        "author": work.get("authorName", ""),
+                    })
                     self.logger.info(f"成功完成第 {success_count}/{remaining_tasks} 个额外评分任务")
                     
                     # 添加随机等待时间
@@ -58,13 +73,19 @@ class ExtraTask:
                         time.sleep(delay)
                         
                 except Exception as e:
-                    self.logger.warning(f"处理歌曲 {task['work']['name']} 失败，尝试下一个: {str(e)}")
+                    work_name = task['work']['name']
+                    self.failed_works.append(work_name)
+                    self.logger.warning(f"处理歌曲 {work_name} 失败，尝试下一个: {str(e)}")
                     continue
 
             self.logger.info(f"额外评分任务处理完成，成功评分 {success_count} 首")
             
             if success_count < remaining_tasks:
                 self.logger.warning(f"未能完成所有额外评分任务，仅完成 {success_count}/{remaining_tasks} 个")
+
+            summary["success_count"] = success_count
+            summary["failed_count"] = len(self.failed_works)
+            return summary
 
         except Exception as e:
             self.logger.error(f"处理额外评分任务时出错: {str(e)}")
