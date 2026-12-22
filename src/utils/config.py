@@ -41,6 +41,12 @@ class Config:
             config["score"] = int(score)
         if full_extra_tasks := os.getenv("FULL_EXTRA_TASKS"):
             config["full_extra_tasks"] = full_extra_tasks.lower() in ("1", "true", "yes")
+        if recommend_count := os.getenv("RECOMMEND_COUNT"):
+            config["recommend_count"] = int(recommend_count)
+        if recommend_note := os.getenv("RECOMMEND_NOTE"):
+            config["recommend_note"] = recommend_note
+        if recommend_comment := os.getenv("RECOMMEND_COMMENT"):
+            config["recommend_comment"] = recommend_comment
             
         # 自动登录相关配置
         if phone := os.getenv("NETEASE_PHONE"):
@@ -59,6 +65,7 @@ class Config:
         config.setdefault("wait_time_min", 15)
         config.setdefault("wait_time_max", 20)
         config.setdefault("score", 3)  # 默认使用3-4分策略
+        config.setdefault("recommend_count", 3)
         
         return config
     
@@ -90,6 +97,7 @@ class Config:
         config.setdefault("smtp_port", 465)
         config.setdefault("score", 3)
         config.setdefault("full_extra_tasks", False)
+        config.setdefault("recommend_count", 3)
 
     def get(self, key: str, default: Any = None) -> Any:
         """获取配置项"""

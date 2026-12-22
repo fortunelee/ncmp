@@ -7,6 +7,7 @@ from ..utils.config import Config
 from ..utils.logger import Logger
 from .tasks.daily import DailyTask
 from .tasks.extra import ExtraTask
+from .tasks.recommend import RecommendTask
 
 
 class MusicPartnerBot:
@@ -41,6 +42,10 @@ class MusicPartnerBot:
             extra_summary = extra_task.process_extra_tasks(task_data["id"])
 
             extra_completed = extra_summary.get("completed_before", 0) + extra_summary.get("success_count", 0)
+
+            recommend_task = RecommendTask(self.session, self.logger, self.config)
+            recommend_summary = recommend_task.process()
+
             self.last_result = {
                 "nickname": nickname,
                 "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -58,6 +63,7 @@ class MusicPartnerBot:
                     "scored_works": extra_task.scored_works,
                     "failed_works": extra_task.failed_works,
                 },
+                "recommend": recommend_summary,
             }
             
             return True
@@ -73,7 +79,7 @@ class MusicPartnerBot:
         extra = result.get("extra", {})
 
         lines = [
-            "今日音乐合伙人评分已完成。",
+            "今日音乐合伙人任务已完成。",
             "",
             f"账号：{result.get('nickname', '未知')}",
             f"完成时间：{result.get('finished_at', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))}",
@@ -83,6 +89,17 @@ class MusicPartnerBot:
             f"额外任务：{extra.get('completed', 0)}/{extra.get('total_target', 0)}"
             + ("（今日此前已完成）" if extra.get("already_done") else ""),
         ]
+
+        recommend = result.get("recommend", {})
+        if recommend:
+            finished = recommend.get("completed_before", 0) + recommend.get("success_count", 0)
+            lines.append(
+                f"推荐任务：{finished}/{recommend.get('target', 0)}"
+                + ("（今日此前已完成）" if recommend.get("already_done") else "")
+            )
+            lines.append(
+                f"推荐积分：{recommend.get('score_before', 0)} -> {recommend.get('score_after', 0)}"
+            )
 
         scored_lines = self._format_work_lines("本次基础评分", daily.get("scored_works", []))
         extra_lines = self._format_work_lines("本次额外评分", extra.get("scored_works", []))
@@ -99,9 +116,17 @@ class MusicPartnerBot:
         if extra_lines:
             lines.extend(["", *extra_lines])
 
+        recommend_lines = self._format_work_lines("本次推荐歌曲", recommend.get("recommended_works", []))
+        if recommend_lines:
+            lines.extend(["", *recommend_lines])
+
         failed_works = extra.get("failed_works") or []
         if failed_works:
             lines.extend(["", "额外任务失败歌曲：", *[f"- {name}" for name in failed_works]])
+
+        failed_recommends = recommend.get("failed_works") or []
+        if failed_recommends:
+            lines.extend(["", "推荐失败歌曲：", *[f"- {name}" for name in failed_recommends]])
 
         return "\n".join(lines)
 

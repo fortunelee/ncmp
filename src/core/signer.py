@@ -12,6 +12,7 @@ from Crypto.Cipher import AES
 
 from ..utils.config import Config
 from ..utils.logger import Logger
+from .crypto import weapi_encrypt
 
 
 class Signer:
@@ -49,17 +50,13 @@ class Signer:
 
     def _get_params(self, data: dict) -> str:
         """获取加密后的参数"""
-        text = json.dumps(data)
-        params = self._aes_encrypt(text, self.aes_key)
-        params = self._aes_encrypt(params, self.random_str)
+        params, enc_sec_key = weapi_encrypt(data)
+        self._last_enc_sec_key = enc_sec_key
         return params
 
     def _get_enc_sec_key(self) -> str:
         """获取加密密钥"""
-        text = self.random_str[::-1]
-        rs = int(codecs.encode(text.encode('utf-8'), 'hex_codec'), 16)
-        rs = pow(rs, int(self.pub_key, 16), int(self.modulus, 16))
-        return format(rs, 'x').zfill(256)
+        return getattr(self, "_last_enc_sec_key", "")
 
     def _get_score_and_tag(self, work: dict) -> Tuple[str, str]:
         """根据作品信息获取评分和标签"""

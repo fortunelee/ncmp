@@ -16,6 +16,13 @@ def main():
         
         # 创建会话并设置Cookie
         session = requests.Session()
+        session.headers.update({
+            "User-Agent": (
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 CloudMusic/0.1.1"
+            ),
+            "Referer": "https://music.163.com/",
+        })
         session.cookies.set("MUSIC_U", config.get("Cookie_MUSIC_U"))
         session.cookies.set("__csrf", config.get("Cookie___csrf"))
         
@@ -42,7 +49,7 @@ def main():
         try:
             if success:
                 notifier.send_notification(
-                    "网易云音乐合伙人 - 评分完成",
+                    "网易云音乐合伙人 - 任务完成",
                     bot.format_result_email()
                 )
             else:

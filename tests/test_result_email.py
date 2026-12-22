@@ -28,16 +28,28 @@ class ResultEmailTest(unittest.TestCase):
                 "scored_works": [{"name": "歌曲B", "author": "作者B"}],
                 "failed_works": [],
             },
+            "recommend": {
+                "target": 3,
+                "completed_before": 0,
+                "success_count": 3,
+                "score_before": 0,
+                "score_after": 9,
+                "already_done": False,
+                "recommended_works": [{"name": "歌曲C", "author": "作者C"}],
+                "failed_works": [],
+            },
         }
 
         content = bot.format_result_email()
 
-        self.assertIn("今日音乐合伙人评分已完成。", content)
+        self.assertIn("今日音乐合伙人任务已完成。", content)
         self.assertIn("账号：测试用户", content)
         self.assertIn("基础任务：5/5", content)
         self.assertIn("额外任务：7/7", content)
+        self.assertIn("推荐任务：3/3", content)
         self.assertIn("歌曲A「作者A」", content)
         self.assertIn("歌曲B「作者B」", content)
+        self.assertIn("歌曲C「作者C」", content)
 
 
 if __name__ == "__main__":

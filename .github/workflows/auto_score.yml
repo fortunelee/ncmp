@@ -34,4 +34,7 @@ jobs:
         WAIT_TIME_MAX: ${{ secrets.WAIT_TIME_MAX }}
         SCORE: ${{ secrets.SCORE }}
         FULL_EXTRA_TASKS: ${{ secrets.FULL_EXTRA_TASKS }}
+        RECOMMEND_COUNT: ${{ secrets.RECOMMEND_COUNT }}
+        RECOMMEND_NOTE: ${{ secrets.RECOMMEND_NOTE }}
+        RECOMMEND_COMMENT: ${{ secrets.RECOMMEND_COMMENT }}
       run: python main.py 
