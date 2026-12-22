@@ -9,6 +9,7 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
 - 全自动完成音乐合伙人日常任务
   - 完成每日5个基础任务
   - 完成每日7个额外评分任务
+  - 完成每日3首歌曲推荐，并公开发布笔记和乐评
 - 便捷的部署方式
   - 支持本地手动运行
   - 支持 GitHub Actions 自动执行
@@ -148,7 +149,10 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
      "wait_time_min": 15,
      "wait_time_max": 20,
      "full_extra_tasks": false,  // 完成所有的额外任务，而不是只完成固定加分的7个
-     "score": 3  // 评分策略：1=1-2分，2=2-3分，3=3-4分（默认），4=固定4分
+     "score": 3,  // 评分策略：1=1-2分，2=2-3分，3=3-4分（默认），4=固定4分
+     "recommend_count": 3,  // 每日推荐歌曲数量，默认3首，对应每日最多9分
+     "recommend_note": "今日推荐：{artist} 的《{name}》。旋律很耐听，分享给大家。",
+     "recommend_comment": "在这里遇见 {artist} 的《{name}》，值得一听。"
    }
    ```
 
@@ -180,6 +184,9 @@ ncmp(NetEase Cloud Music Partner/网易云音乐合伙人)
    - `WAIT_TIME_MAX`：最大等待时间（可选，默认20）
    - `FULL_EXTRA_TASKS`: 是否完成所有的额外任务 (可选，默认False)
    - `SCORE`：评分策略（可选，默认3）
+   - `RECOMMEND_COUNT`：每日推荐歌曲数量（可选，默认3）
+   - `RECOMMEND_NOTE`：推荐笔记文案（可选）
+   - `RECOMMEND_COMMENT`：推荐乐评文案（可选）
 
 3. 启用 GitHub Actions：
    - 进入仓库的 Actions 页面
